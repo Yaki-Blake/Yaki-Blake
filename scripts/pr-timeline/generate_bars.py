@@ -151,7 +151,10 @@ def strip_3d_bottom(svg):
             if not m:
                 break
             svg = cut_group(svg, m.start())
-    return re.sub(r'<text[^>]*y="830"[^>]*>.*?</text>', "", svg)
+    svg = re.sub(r'<text[^>]*y="830"[^>]*>.*?</text>', "", svg)
+    # 嵌进 <image> 后 SMIL 动画不会播放，柱子会停在起始的平面状态；去掉动画元素，直接用元素上已有的最终值
+    svg = re.sub(r"<animate(?:Transform)? [^>]*></animate(?:Transform)?>|<animate(?:Transform)? [^>]*/>", "", svg)
+    return svg
 
 
 def compose(base_svg, layer_svg, t, offset, stats_svg=None):
