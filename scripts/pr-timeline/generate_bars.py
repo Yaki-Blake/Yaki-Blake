@@ -38,7 +38,7 @@ def rgb(c):
     return "rgb(%d, %d, %d)" % c
 
 
-def render(user, prs, t, today, with_bg=True, donut_at=(980, 250), max_y=H - 40):
+def render(user, prs, t, today, with_bg=True, info_shift=(0, 0), max_y=H - 40):
     def md(p):
         return date.fromisoformat(p["pull_request"]["merged_at"][:10])
 
@@ -93,8 +93,11 @@ def render(user, prs, t, today, with_bg=True, donut_at=(980, 250), max_y=H - 40)
                 f'<rect stroke="none" x="0" y="0" width="18" height="{h:.2f}" transform="translate(18 10.39) skewY(-30) scale(1 1.15)" fill="{right}"></rect>'
                 f'</g>')
 
-    # 状态环 + 图例
-    cx, cy = donut_at
+    # 左下信息块：环形图 + 图例 + 汇总文字。全部画在同一套局部坐标里，
+    # 最后用 info_shift 整体平移（块内相对位置不变），方便一次性挪到左下角
+    dx, dy = info_shift
+    out.append(f'<g transform="translate({dx} {dy})">')
+    cx, cy = 250, 650
     r_out, r_in = 90, 55
     total = max(len(prs), 1)
     segs = [("Merged", len(merged), t["merged"]), ("Open", open_n, t["opened"]), ("Closed", closed_n, t["closed"])]
@@ -124,6 +127,7 @@ def render(user, prs, t, today, with_bg=True, donut_at=(980, 250), max_y=H - 40)
     out.append(f'<text style="font-size: 24px;" x="394" y="830" text-anchor="start" class="fill-fg">merged PRs</text>')
     out.append(f'<text style="font-size: 20px;" x="640" y="830" text-anchor="start" class="fill-fg">PR {len(prs)} · Open {open_n} · Closed {closed_n} · 合并率 {rate}</text>')
     out.append(f'<text style="font-size: 16px;" x="394" y="796" text-anchor="start" class="fill-weak">@{user} · {first_day.isoformat()} / {today.isoformat()}</text>')
+    out.append('</g>')
     out.append("</svg>")
     return "\n".join(out)
 
@@ -201,7 +205,8 @@ def main():
     targets = [(a.out, "light")] + ([(a.dark_out, "dark")] if a.dark_out else [])
     for path, theme in targets:
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-        svg = render(a.user, prs, THEMES[theme], date.today(), with_bg=False, donut_at=(250, 650),
+        # 信息块整体往左下角靠：环形图左边距画布左缘 40px，末行文字基线距画布底缘约 30px
+        svg = render(a.user, prs, THEMES[theme], date.today(), with_bg=False, info_shift=(-120, 30),
                      max_y=H + a.offset + 10 if a.base3d else H - 40)
         if a.base3d:
             with open(a.base3d[0 if theme == "light" else 1], encoding="utf-8") as f:

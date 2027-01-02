@@ -369,6 +369,7 @@
 <g transform="translate(1120.00 776.59)"><title>2026-12-31 · 2 merged</title><rect stroke="none" x="0" y="0" width="18" height="18" transform="skewY(-30) skewX(40.89) scale(1 1.15)" fill="rgb(36, 167, 54)"></rect><rect stroke="none" x="0" y="0" width="18" height="13.57" transform="skewY(30) scale(1 1.15)" fill="rgb(30, 140, 45)"></rect><rect stroke="none" x="0" y="0" width="18" height="13.57" transform="translate(18 10.39) skewY(-30) scale(1 1.15)" fill="rgb(25, 117, 38)"></rect></g>
 <g transform="translate(1100.00 774.25)"><title>2027-01-01 · 9 merged</title><rect stroke="none" x="0" y="0" width="18" height="18" transform="skewY(-30) skewX(40.89) scale(1 1.15)" fill="rgb(87, 218, 105)"></rect><rect stroke="none" x="0" y="0" width="18" height="25.60" transform="skewY(30) scale(1 1.15)" fill="rgb(73, 182, 88)"></rect><rect stroke="none" x="0" y="0" width="18" height="25.60" transform="translate(18 10.39) skewY(-30) scale(1 1.15)" fill="rgb(61, 153, 74)"></rect></g>
 <g transform="translate(1080.00 796.37)"><title>2027-01-02 · 3 merged</title><rect stroke="none" x="0" y="0" width="18" height="18" transform="skewY(-30) skewX(40.89) scale(1 1.15)" fill="rgb(36, 167, 54)"></rect><rect stroke="none" x="0" y="0" width="18" height="16.45" transform="skewY(30) scale(1 1.15)" fill="rgb(30, 140, 45)"></rect><rect stroke="none" x="0" y="0" width="18" height="16.45" transform="translate(18 10.39) skewY(-30) scale(1 1.15)" fill="rgb(25, 117, 38)"></rect></g>
+<g transform="translate(-120 30)">
 <g><title>Merged: 21</title><path fill="#2dd36b" d="M250.00 560.00 A90 90 0 0 1 333.92 682.51 L301.29 669.87 A55 55 0 0 0 250.00 595.00 Z"></path></g>
 <g><title>Open: 38</title><path fill="#ffc837" d="M333.92 682.51 A90 90 0 1 1 183.49 589.37 L209.35 612.95 A55 55 0 1 0 301.29 669.87 Z"></path></g>
 <g><title>Closed: 9</title><path fill="#aaaaaa" d="M183.49 589.37 A90 90 0 0 1 250.00 560.00 L250.00 595.00 A55 55 0 0 0 209.35 612.95 Z"></path></g>
@@ -379,4 +380,5 @@
 <text style="font-size: 24px;" x="394" y="830" text-anchor="start" class="fill-fg">merged PRs</text>
 <text style="font-size: 20px;" x="640" y="830" text-anchor="start" class="fill-fg">PR 68 · Open 38 · Closed 9 · 合并率 70%</text>
 <text style="font-size: 16px;" x="394" y="796" text-anchor="start" class="fill-weak">@Yaki-Blake · 2026-11-20 / 2027-01-02</text>
+</g>
 </g></svg>
