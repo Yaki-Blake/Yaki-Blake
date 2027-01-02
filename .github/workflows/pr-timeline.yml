@@ -1,4 +1,5 @@
-# 每天生成 PR 合并方块图 SVG（仿 3D 贡献图，柱高 = 当天合并的 PR 数），提交进仓库，README 直接引用
+# 每天把 PR 合并方块图（仿 3D 贡献图，柱高 = 当天合并的 PR 数）和 3D 贡献图合成一张 SVG，提交进仓库，README 直接引用
+# 依赖 3d-contrib.yml 先跑完（它 10 点更新，这里 11 点）
 name: PR Timeline
 
 on:
@@ -20,7 +21,7 @@ jobs:
           python-version: '3.12'
 
       - name: Generate PR merge 3D SVG
-        run: python scripts/pr-timeline/generate_bars.py --user "$GITHUB_REPOSITORY_OWNER" --out assets/pr-merge-3d.svg --dark-out assets/pr-merge-3d-dark.svg
+        run: python scripts/pr-timeline/generate_bars.py --user "$GITHUB_REPOSITORY_OWNER" --out assets/pr-merge-3d.svg --dark-out assets/pr-merge-3d-dark.svg \n          --base3d profile-3d-contrib/profile-green-animate.svg profile-3d-contrib/profile-night-rainbow.svg
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

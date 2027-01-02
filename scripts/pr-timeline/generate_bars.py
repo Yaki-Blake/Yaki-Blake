@@ -8,6 +8,7 @@
 """
 import argparse
 import bisect
+import colorsys
 import json
 import math
 import os
@@ -26,7 +27,7 @@ THEMES = {
                  levels=[((68, 68, 68), (57, 57, 57), (48, 48, 48)), ((27, 125, 40), (23, 105, 33), (19, 88, 28)),
                          ((36, 167, 54), (30, 140, 45), (25, 117, 38)), ((45, 209, 67), (38, 175, 56), (31, 146, 47)),
                          ((87, 218, 105), (73, 182, 88), (61, 153, 74))],
-                 merged="#2dd36b", opened="#ffc837", closed="#aaaaaa"),
+                 merged="#2dd36b", opened="#ffc837", closed="#aaaaaa", rainbow=True),
 }
 W, H = 1280, 850
 WEEKS, STEP_X, STEP_Y = 53, 20, 11.547
@@ -37,7 +38,7 @@ def rgb(c):
     return "rgb(%d, %d, %d)" % c
 
 
-def render(user, prs, t, today):
+def render(user, prs, t, today, with_bg=True, donut_at=(980, 250)):
     def md(p):
         return date.fromisoformat(p["pull_request"]["merged_at"][:10])
 
@@ -59,7 +60,9 @@ def render(user, prs, t, today):
            f'<style>* {{ font-family: "Ubuntu", "Helvetica", "Arial", "Noto Sans SC", "Microsoft YaHei", sans-serif; }}'
            f'.fill-fg {{ fill: {t["fg"]}; }} .fill-bg {{ fill: {t["bg"]}; }} .fill-weak {{ fill: {t["weak"]}; }}'
            f' .fill-strong {{ fill: {t["strong"]}; }} .stroke-weak {{ stroke: {t["weak"]}; }}</style>',
-           f'<rect x="0" y="0" width="{W}" height="{H}" class="fill-bg"></rect>']
+           ]
+    if with_bg:
+        out.append(f'<rect x="0" y="0" width="{W}" height="{H}" class="fill-bg"></rect>')
 
     # 和原图一样：越靠右下角的格子越晚出界，只画落在画布内的
     for week in range(WEEKS + 1):
@@ -74,6 +77,11 @@ def render(user, prs, t, today):
             n = per_day.get(d, 0)
             lv = level(n)
             top, left, right = (rgb(c) for c in t["levels"][lv])
+            if lv == 0 and t.get("rainbow"):
+                hue = (120 + 300 * week / WEEKS) / 360
+                top = rgb(tuple(round(255 * v) for v in colorsys.hsv_to_rgb(hue, 0.55, 0.30)))
+                left = rgb(tuple(round(255 * v) for v in colorsys.hsv_to_rgb(hue, 0.55, 0.25)))
+                right = rgb(tuple(round(255 * v) for v in colorsys.hsv_to_rgb(hue, 0.55, 0.21)))
             h = 2.6 if n == 0 else 2.6 + 23 * math.log10(n + 1)
             # 柱子越高，整组越往上提，侧面才不会被后面画的格子盖住（和原图一致）
             y -= (h - 2.6) * 1.1547
@@ -85,8 +93,9 @@ def render(user, prs, t, today):
                 f'<rect stroke="none" x="0" y="0" width="18" height="{h:.2f}" transform="translate(18 10.39) skewY(-30) scale(1 1.15)" fill="{right}"></rect>'
                 f'</g>')
 
-    # 右上：状态环 + 图例
-    cx, cy, r_out, r_in = 980, 250, 90, 55
+    # 状态环 + 图例
+    cx, cy = donut_at
+    r_out, r_in = 90, 55
     total = max(len(prs), 1)
     segs = [("Merged", len(merged), t["merged"]), ("Open", open_n, t["opened"]), ("Closed", closed_n, t["closed"])]
     angle = -math.pi / 2
@@ -114,9 +123,42 @@ def render(user, prs, t, today):
     out.append(f'<text style="font-size: 32px; font-weight: bold;" x="384" y="830" text-anchor="end" class="fill-strong">{len(merged)}</text>')
     out.append(f'<text style="font-size: 24px;" x="394" y="830" text-anchor="start" class="fill-fg">merged PRs</text>')
     out.append(f'<text style="font-size: 20px;" x="640" y="830" text-anchor="start" class="fill-fg">PR {len(prs)} · Open {open_n} · Closed {closed_n} · 合并率 {rate}</text>')
-    out.append(f'<text style="font-size: 16px;" x="1260" y="20" dominant-baseline="hanging" text-anchor="end" class="fill-weak">{first_day.isoformat()} / {today.isoformat()} · @{user}</text>')
+    out.append(f'<text style="font-size: 16px;" x="394" y="796" text-anchor="start" class="fill-weak">@{user} · {first_day.isoformat()} / {today.isoformat()}</text>')
     out.append("</svg>")
     return "\n".join(out)
+
+
+def strip_3d_bottom(svg):
+    """去掉 3D 贡献图左下角的语言环形图、图例、「N contributions」和星标/PR 图标，其余原样保留。"""
+    import re
+
+    def cut_group(s, start):
+        depth = 0
+        for m in re.finditer(r"<g[ >]|</g>", s[start:]):
+            depth += -1 if m.group(0) == "</g>" else 1
+            if depth == 0:
+                return s[:start] + s[start + m.end():]
+        return s
+
+    for pat in (r'<g transform="translate\(40, 520\)">', r'<g transform="translate\(\d+, 802\), scale\(2\)">'):
+        while True:
+            m = re.search(pat, svg)
+            if not m:
+                break
+            svg = cut_group(svg, m.start())
+    return re.sub(r'<text[^>]*y="830"[^>]*>.*?</text>', "", svg)
+
+
+def compose(base_svg, layer_svg, t, offset):
+    """把 merge 图叠在 3D 贡献图下方：3D 图在上，merge 图整体下移 offset 像素，两张方块阵上下相接。"""
+    import base64
+    inner = layer_svg[layer_svg.index("<style>"):layer_svg.rindex("</svg>")]
+    data = base64.b64encode(base_svg.encode()).decode()
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{W}" height="{H + offset}" viewBox="0 0 {W} {H + offset}">'
+        f'<rect x="0" y="0" width="{W}" height="{H + offset}" fill="{t["bg"]}"></rect>'
+        f'<image x="0" y="0" width="{W}" height="{H}" xlink:href="data:image/svg+xml;base64,{data}"></image>'
+        f'<g transform="translate(0 {offset})">{inner}</g></svg>')
 
 
 def main():
@@ -125,6 +167,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--dark-out")
     ap.add_argument("--data")
+    ap.add_argument("--base3d", nargs=2, metavar=("LIGHT", "DARK"), help="要合成的 3D 贡献图 SVG（亮/暗），给定后输出合成图")
+    ap.add_argument("--offset", type=int, default=270, help="merge 图相对 3D 图下移的像素")
     a = ap.parse_args()
 
     if a.data:
@@ -137,8 +181,12 @@ def main():
     targets = [(a.out, "light")] + ([(a.dark_out, "dark")] if a.dark_out else [])
     for path, theme in targets:
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        svg = render(a.user, prs, THEMES[theme], date.today(), with_bg=False, donut_at=(250, 650))
+        if a.base3d:
+            with open(a.base3d[0 if theme == "light" else 1], encoding="utf-8") as f:
+                svg = compose(strip_3d_bottom(f.read()), svg, THEMES[theme], a.offset)
         with open(path, "w", encoding="utf-8", newline="\n") as f:
-            f.write(render(a.user, prs, THEMES[theme], date.today()))
+            f.write(svg)
         print(f"wrote {path}")
 
 
