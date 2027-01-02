@@ -140,7 +140,12 @@ def strip_3d_bottom(svg):
                 return s[:start] + s[start + m.end():]
         return s
 
-    for pat in (r'<g transform="translate\(40, 520\)">', r'<g transform="translate\(\d+, 802\), scale\(2\)">'):
+    pats = [r'<g transform="translate\(40, 520\)">', r'<g transform="translate\(\d+, 802\), scale\(2\)">']
+    # 雷达图：从第一个 class="axis" 往前找到包着它的那个 translate 组
+    m_axis = re.search(r'<g class="axis">', svg)
+    if m_axis:
+        pats.append(re.escape(svg[svg.rfind("<g transform", 0, m_axis.start()):m_axis.start()]))
+    for pat in pats:
         while True:
             m = re.search(pat, svg)
             if not m:
@@ -149,15 +154,23 @@ def strip_3d_bottom(svg):
     return re.sub(r'<text[^>]*y="830"[^>]*>.*?</text>', "", svg)
 
 
-def compose(base_svg, layer_svg, t, offset):
-    """把 merge 图叠在 3D 贡献图下方：3D 图在上，merge 图整体下移 offset 像素，两张方块阵上下相接。"""
+def compose(base_svg, layer_svg, t, offset, stats_svg=None):
+    """把 merge 图叠在 3D 贡献图下方：3D 图在上，merge 图整体下移 offset 像素，两张方块阵上下相接。
+    stats_svg 给定时，作为一张卡片放在右上角（原来雷达图的位置）。"""
     import base64
+    stats = ""
+    if stats_svg:
+        w, h, k = 340, 200, 1.3
+        data = base64.b64encode(stats_svg.encode()).decode()
+        stats = (f'<rect x="{W - 28 - w * k - 1:.0f}" y="49" width="{w * k + 2:.0f}" height="{h * k + 2:.0f}" fill="{t["bg"]}"></rect>'
+                 f'<image x="{W - 28 - w * k:.0f}" y="50" width="{w * k:.0f}" height="{h * k:.0f}" xlink:href="data:image/svg+xml;base64,{data}"></image>')
     inner = layer_svg[layer_svg.index("<style>"):layer_svg.rindex("</svg>")]
     data = base64.b64encode(base_svg.encode()).decode()
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{W}" height="{H + offset}" viewBox="0 0 {W} {H + offset}">'
         f'<rect x="0" y="0" width="{W}" height="{H + offset}" fill="{t["bg"]}"></rect>'
         f'<image x="0" y="0" width="{W}" height="{H}" xlink:href="data:image/svg+xml;base64,{data}"></image>'
+        f'{stats}'
         f'<g transform="translate(0 {offset})">{inner}</g></svg>')
 
 
@@ -168,6 +181,7 @@ def main():
     ap.add_argument("--dark-out")
     ap.add_argument("--data")
     ap.add_argument("--base3d", nargs=2, metavar=("LIGHT", "DARK"), help="要合成的 3D 贡献图 SVG（亮/暗），给定后输出合成图")
+    ap.add_argument("--stats", help="放在右上角的 Stats 卡片 SVG（profile-summary-cards 的 3-stats.svg）")
     ap.add_argument("--offset", type=int, default=270, help="merge 图相对 3D 图下移的像素")
     a = ap.parse_args()
 
@@ -184,7 +198,8 @@ def main():
         svg = render(a.user, prs, THEMES[theme], date.today(), with_bg=False, donut_at=(250, 650))
         if a.base3d:
             with open(a.base3d[0 if theme == "light" else 1], encoding="utf-8") as f:
-                svg = compose(strip_3d_bottom(f.read()), svg, THEMES[theme], a.offset)
+                svg = compose(strip_3d_bottom(f.read()), svg, THEMES[theme], a.offset,
+                              open(a.stats, encoding="utf-8").read() if a.stats else None)
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(svg)
         print(f"wrote {path}")

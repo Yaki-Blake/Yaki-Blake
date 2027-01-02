@@ -22,7 +22,7 @@ jobs:
 
       - name: Generate PR merge 3D SVG
         run: |
-          python scripts/pr-timeline/generate_bars.py             --user "$GITHUB_REPOSITORY_OWNER"             --out assets/pr-merge-3d.svg             --dark-out assets/pr-merge-3d-dark.svg             --base3d profile-3d-contrib/profile-green-animate.svg profile-3d-contrib/profile-night-rainbow.svg
+          python scripts/pr-timeline/generate_bars.py             --user "$GITHUB_REPOSITORY_OWNER"             --out assets/pr-merge-3d.svg             --dark-out assets/pr-merge-3d-dark.svg             --base3d profile-3d-contrib/profile-green-animate.svg profile-3d-contrib/profile-night-rainbow.svg \n            --stats profile-summary-card-output/github/3-stats.svg
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
