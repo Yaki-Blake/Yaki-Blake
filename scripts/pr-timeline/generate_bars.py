@@ -38,7 +38,7 @@ def rgb(c):
     return "rgb(%d, %d, %d)" % c
 
 
-def render(user, prs, t, today, with_bg=True, donut_at=(980, 250)):
+def render(user, prs, t, today, with_bg=True, donut_at=(980, 250), max_y=H - 40):
     def md(p):
         return date.fromisoformat(p["pull_request"]["merged_at"][:10])
 
@@ -72,7 +72,7 @@ def render(user, prs, t, today, with_bg=True, donut_at=(980, 250)):
                 break
             x = ORIGIN[0] - STEP_X * row + STEP_X * week
             y = ORIGIN[1] + STEP_Y * row + STEP_Y * week
-            if y > H - 40:
+            if y > max_y:
                 continue
             n = per_day.get(d, 0)
             lv = level(n)
@@ -198,7 +198,8 @@ def main():
     targets = [(a.out, "light")] + ([(a.dark_out, "dark")] if a.dark_out else [])
     for path, theme in targets:
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-        svg = render(a.user, prs, THEMES[theme], date.today(), with_bg=False, donut_at=(250, 650))
+        svg = render(a.user, prs, THEMES[theme], date.today(), with_bg=False, donut_at=(250, 650),
+                     max_y=H + a.offset - 10 if a.base3d else H - 40)
         if a.base3d:
             with open(a.base3d[0 if theme == "light" else 1], encoding="utf-8") as f:
                 svg = compose(strip_3d_bottom(f.read()), svg, THEMES[theme], a.offset,
