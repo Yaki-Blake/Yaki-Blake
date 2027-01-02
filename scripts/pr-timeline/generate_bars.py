@@ -49,8 +49,8 @@ def render(user, prs, t, today, with_bg=True, donut_at=(980, 250), max_y=H - 40)
     for p in merged:
         per_day[md(p)] = per_day.get(md(p), 0) + 1
 
-    # 从「今天往前 52 周、对齐到周日」开始铺格子，7 行是一周里的 7 天
-    start = today - timedelta(days=today.weekday() + 6 + 52 * 7)
+    # 从「本周周日往前 52 周」开始铺 53 列，7 行是一周里的 7 天，最后一格正好是今天（和 3D 贡献图同一套起点）
+    start = today - timedelta(days=today.weekday() + 52 * 7)
     first_day = min(per_day) if per_day else today
 
     def level(n):
@@ -188,7 +188,7 @@ def main():
     ap.add_argument("--data")
     ap.add_argument("--base3d", nargs=2, metavar=("LIGHT", "DARK"), help="要合成的 3D 贡献图 SVG（亮/暗），给定后输出合成图")
     ap.add_argument("--stats", help="放在右上角的 Stats 卡片 SVG（profile-summary-cards 的 3-stats.svg）")
-    ap.add_argument("--offset", type=int, default=270, help="merge 图相对 3D 图下移的像素")
+    ap.add_argument("--offset", type=int, default=185, help="merge 图相对 3D 图下移的像素")
     a = ap.parse_args()
 
     if a.data:
