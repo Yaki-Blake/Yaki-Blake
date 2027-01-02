@@ -1,0 +1,40 @@
+# 每天生成 PR 合并方块图 SVG（仿 3D 贡献图，柱高 = 当天合并的 PR 数），提交进仓库，README 直接引用
+name: PR Timeline
+
+on:
+  schedule:
+    - cron: '0 3 * * *'   # UTC 03:00 = 北京时间每天早上 11 点（与卡片 8 点、贪吃蛇 9 点、3D 图 10 点错开）
+  workflow_dispatch:       # 允许手动触发
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Generate PR merge 3D SVG
+        run: python scripts/pr-timeline/generate_bars.py --user "$GITHUB_REPOSITORY_OWNER" --out assets/pr-merge-3d.svg --dark-out assets/pr-merge-3d-dark.svg
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/pr-merge-3d.svg assets/pr-merge-3d-dark.svg
+          # 无变化时不 commit，直接跳过；有变化才提交
+          if git diff --cached --quiet; then
+            echo "No timeline changes, skip commit."
+          else
+            git commit -m "chore: update PR merge 3D SVG [skip ci]"
+          fi
+          # 推送前先 rebase 远端，避免与其他 workflow 的提交冲突
+          git pull --rebase origin main || true
+          git push
